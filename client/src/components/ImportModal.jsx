@@ -19,22 +19,19 @@ export default function ImportModal({ onClose }) {
 
   const handleVerify = async (e) => {
     e.preventDefault()
-    if (!apiKey.trim()) return
+    if (!apiKey.trim() || !username.trim()) return
     setVerifying(true)
     setError('')
     try {
-      const result = await api.verifyApiKey(apiKey.trim())
+      const result = await api.verifyApiKey(username.trim(), apiKey.trim())
       setUserInfo({ username: result.username })
-      if (!username.trim()) {
-        setUsername(result.username)
-      }
       setCollections(result.collections || [])
       if (result.collections?.length > 0) {
         setSelectedCollection(result.collections[0])
       }
       setStep('select')
     } catch (err) {
-      setError(err.message || 'API Key 验证失败')
+      setError(err.message || '验证失败，请检查 API Key 和用户名')
     } finally {
       setVerifying(false)
     }
@@ -163,13 +160,13 @@ export default function ImportModal({ onClose }) {
 
               <div>
                 <label className="block text-sm text-slate-300 mb-2">
-                  用户名 <span className="text-slate-500 text-xs">（可选，验证后自动填充）</span>
+                  用户名
                 </label>
                 <input
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="你的用户名..."
+                  placeholder="你的 Wallhaven 用户名..."
                   className="w-full px-4 py-2.5 bg-slate-900 border border-slate-600 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-primary-500"
                 />
               </div>
@@ -182,7 +179,7 @@ export default function ImportModal({ onClose }) {
 
               <button
                 type="submit"
-                disabled={verifying || !apiKey.trim()}
+                disabled={verifying || !apiKey.trim() || !username.trim()}
                 className="w-full py-2.5 bg-primary-600 hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg font-medium transition"
               >
                 {verifying ? '验证中...' : '验证并获取收藏夹'}

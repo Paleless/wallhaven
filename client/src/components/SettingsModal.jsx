@@ -26,14 +26,14 @@ export default function SettingsModal({ onClose }) {
 
   const handleSave = async (e) => {
     e.preventDefault()
-    if (!apiKey.trim()) return
+    if (!apiKey.trim() || !username.trim()) return
     setSaving(true)
     setMessage('')
     try {
-      const verify = await api.verifyApiKey(apiKey.trim())
+      await api.verifyApiKey(username.trim(), apiKey.trim())
       await api.updateSettings({
         apiKey: apiKey.trim(),
-        username: verify.username,
+        username: username.trim(),
       })
       setMessage('保存成功！')
       setTimeout(() => onClose(), 800)
@@ -128,13 +128,13 @@ export default function SettingsModal({ onClose }) {
 
           <div>
             <label className="block text-sm text-slate-300 mb-2">
-              用户名 <span className="text-slate-500 text-xs">（保存时自动填充）</span>
+              用户名
             </label>
             <input
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="你的用户名..."
+              placeholder="你的 Wallhaven 用户名..."
               className="w-full px-4 py-2.5 bg-slate-900 border border-slate-600 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-primary-500"
             />
           </div>
@@ -158,7 +158,7 @@ export default function SettingsModal({ onClose }) {
             {(!hasApiKey || apiKey) && (
               <button
                 type="submit"
-                disabled={saving || !apiKey.trim()}
+                disabled={saving || !apiKey.trim() || !username.trim()}
                 className="flex-1 py-2.5 bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white rounded-lg font-medium transition"
               >
                 {saving ? '验证中...' : '保存'}

@@ -280,15 +280,14 @@ app.get('/api/import/status/:jobId', (req, res) => {
 })
 
 app.post('/api/auth/verify', async (req, res) => {
-  const { apiKey } = req.body
+  const { apiKey, username } = req.body
   if (!apiKey) {
     return res.status(400).json({ error: 'apiKey is required' })
   }
+  if (!username) {
+    return res.status(400).json({ error: 'username is required' })
+  }
   try {
-    const username = await crawler.getUsernameFromApiKey(apiKey)
-    if (!username) {
-      return res.status(400).json({ error: '无法从 API Key 获取用户名，请确保 Key 有效' })
-    }
     const collections = await crawler.getCollections(username, apiKey)
     res.json({
       valid: true,
@@ -299,7 +298,7 @@ app.post('/api/auth/verify', async (req, res) => {
   } catch (err) {
     res.status(err.response?.status || 401).json({
       valid: false,
-      error: err.message || 'API Key 无效'
+      error: err.message || '验证失败，请检查 API Key 和用户名'
     })
   }
 })

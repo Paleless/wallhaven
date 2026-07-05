@@ -48,9 +48,9 @@ export const api = {
     body: JSON.stringify(data),
   }),
 
-  verifyApiKey: (apiKey) => request('/auth/verify', {
+  verifyApiKey: (username, apiKey) => request('/auth/verify', {
     method: 'POST',
-    body: JSON.stringify({ apiKey }),
+    body: JSON.stringify({ username, apiKey }),
   }),
 
   checkCollections: (username, apiKey) => request('/collections/check', {
