@@ -8,17 +8,18 @@ export default function DetailModal({ id, onClose }) {
   const [loading, setLoading] = useState(true)
   const [newTag, setNewTag] = useState('')
 
-  const localFav = favorites.find(f => f.id === Number(id))
+  const localFav = favorites.find(f => f.id === id)
 
   useEffect(() => {
     let cancelled = false
     async function load() {
       setLoading(true)
       try {
-        if (localFav?.fullImage) {
+        if (localFav?.fullImage || localFav?.path) {
           setDetail(localFav)
         } else {
-          const data = await api.getWallpaperDetails(id)
+          const settings = await api.getSettings()
+          const data = await api.getWallpaperDetails(id, settings.apiKey || null)
           setDetail(data)
         }
       } catch (err) {
@@ -34,15 +35,15 @@ export default function DetailModal({ id, onClose }) {
   const handleAddTag = async (e) => {
     e.preventDefault()
     if (!newTag.trim()) return
-    await addCustomTag(Number(id), newTag.trim())
+    await addCustomTag(id, newTag.trim())
     setNewTag('')
-    const updated = useStore.getState().favorites.find(f => f.id === Number(id))
+    const updated = useStore.getState().favorites.find(f => f.id === id)
     if (updated) setDetail(updated)
   }
 
   const handleRemoveTag = async (tag) => {
-    await removeCustomTag(Number(id), tag)
-    const updated = useStore.getState().favorites.find(f => f.id === Number(id))
+    await removeCustomTag(id, tag)
+    const updated = useStore.getState().favorites.find(f => f.id === id)
     if (updated) setDetail(updated)
   }
 
@@ -55,7 +56,7 @@ export default function DetailModal({ id, onClose }) {
   }, [onClose])
 
   const allTags = [
-    ...(detail?.tags?.map(t => t.text || t) || []),
+    ...(detail?.tags?.map(t => t.name || t.text || t) || []),
     ...(detail?.customTags || []),
   ]
 
@@ -162,10 +163,10 @@ export default function DetailModal({ id, onClose }) {
                 <div className="flex flex-wrap gap-1.5">
                   {detail.tags?.map(tag => (
                     <span
-                      key={tag.id || tag.text}
+                      key={tag.id || tag.name || tag}
                       className="px-2 py-1 bg-slate-700 text-slate-300 rounded-full text-xs"
                     >
-                      {tag.text || tag}
+                      {tag.name || tag.text || tag}
                     </span>
                   ))}
                   {detail.customTags?.map(tag => (

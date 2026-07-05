@@ -134,7 +134,7 @@ function getFilteredFavorites(favorites, filters) {
   if (filters.search) {
     const q = filters.search.toLowerCase()
     result = result.filter(f => {
-      if (f.tags?.some(t => (t.text || t).toLowerCase().includes(q))) return true
+      if (f.tags?.some(t => (t.name || t.text || t).toLowerCase().includes(q))) return true
       if (f.customTags?.some(t => t.toLowerCase().includes(q))) return true
       if (String(f.id).includes(q)) return true
       return false
@@ -144,7 +144,7 @@ function getFilteredFavorites(favorites, filters) {
   if (filters.tags?.length > 0) {
     result = result.filter(f => {
       const allTags = [
-        ...(f.tags?.map(t => t.text || t) || []),
+        ...(f.tags?.map(t => t.name || t.text || t) || []),
         ...(f.customTags || []),
       ]
       return filters.tags.every(tag => allTags.includes(tag))

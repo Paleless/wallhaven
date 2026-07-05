@@ -90,8 +90,8 @@ export default function WallpaperCard({ wallpaper, onOpenDetail }) {
           {wallpaper.tags && wallpaper.tags.length > 0 && (
             <div className="flex flex-wrap gap-1 mt-1">
               {wallpaper.tags.slice(0, 3).map(tag => (
-                <span key={tag.id || tag.text} className="px-1.5 py-0.5 bg-white/20 rounded text-[10px]">
-                  {tag.text || tag}
+                <span key={tag.id || tag.name || tag.text || tag} className="px-1.5 py-0.5 bg-white/20 rounded text-[10px]">
+                  {tag.name || tag.text || tag}
                 </span>
               ))}
             </div>
