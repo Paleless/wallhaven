@@ -101,7 +101,7 @@ export default function SettingsModal({ onClose }) {
             </label>
             {hasApiKey && !apiKey ? (
               <div className="flex gap-2">
-                <div className="flex-1 px-4 py-2.5 bg-slate-900 border border-slate-600 rounded-lg text-slate-400">
+                <div className="flex-1 px-4 py-2.5 bg-slate-900 border border-slate-600 rounded-lg text-slate-400 font-mono text-sm">
                   ••••••••••••••••
                 </div>
                 <button
@@ -114,16 +114,29 @@ export default function SettingsModal({ onClose }) {
               </div>
             ) : (
               <input
-                type="password"
+                type="text"
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
                 placeholder="输入你的 API Key..."
-                className="w-full px-4 py-2.5 bg-slate-900 border border-slate-600 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-primary-500"
+                className="w-full px-4 py-2.5 bg-slate-900 border border-slate-600 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-primary-500 font-mono text-sm"
               />
             )}
             <p className="text-xs text-slate-500 mt-2">
               在 wallhaven.cc → Settings → API Key 中获取
             </p>
+          </div>
+
+          <div>
+            <label className="block text-sm text-slate-300 mb-2">
+              用户名 <span className="text-slate-500 text-xs">（保存时自动填充）</span>
+            </label>
+            <input
+              type="text"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="你的用户名..."
+              className="w-full px-4 py-2.5 bg-slate-900 border border-slate-600 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-primary-500"
+            />
           </div>
 
           {message && (
