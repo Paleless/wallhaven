@@ -1,0 +1,14 @@
+version: '3.8'
+
+services:
+  wallhaven-favorites:
+    build: .
+    container_name: wallhaven-favorites
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+    volumes:
+      - ./data:/app/server/data
