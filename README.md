@@ -1,96 +1,108 @@
-# wallhaven
+# Wallhaven 收藏管理
 
-[![NPM version](https://img.shields.io/npm/v/wallhaven.svg?style=flat)](https://npmjs.com/package/wallhaven) [![NPM downloads](https://img.shields.io/npm/dm/wallhaven.svg?style=flat)](https://npmjs.com/package/wallhaven) [![CircleCI](https://circleci.com/gh/egoist/wallhaven/tree/master.svg?style=shield)](https://circleci.com/gh/egoist/wallhaven/tree/master)  [![codecov](https://codecov.io/gh/egoist/wallhaven/branch/master/graph/badge.svg)](https://codecov.io/gh/egoist/wallhaven)
- [![donate](https://img.shields.io/badge/$-donate-ff69b4.svg?maxAge=2592000&style=flat)](https://github.com/egoist/donate)
+一个功能完整的 Wallhaven 壁纸收藏管理工具，支持标签分类、筛选过滤、统计分析等扩展功能。
 
-## Install
+## 功能特性
 
+### 核心功能
+- 🖼️ **收藏展示** - 瀑布流网格布局，支持响应式/移动端适配
+- ⬇️ **一键导入** - 输入 Wallhaven 用户名，自动爬取公开收藏
+- 🗑️ **删除管理** - 单张删除 / 批量选择删除
+- 🔍 **详情查看** - 双击或点击查看大图、完整信息、标签
+
+### 标签与分类
+- 🏷️ **自动标签** - 从 Wallhaven 爬取官方标签
+- ✏️ **自定义标签** - 手动添加/删除自定义标签
+- 🔎 **标签筛选** - 按标签过滤，支持多标签组合
+- 📂 **分类筛选** - General / Anime / People 分类
+
+### 筛选与排序
+- 🔍 **关键词搜索** - 搜索标签、壁纸 ID
+- 📶 **多种排序** - 收藏时间、分辨率、浏览量
+- ↕️ **升降序切换**
+
+### 扩展功能
+- 🎲 **随机壁纸** - 从收藏中随机抽取
+- 📊 **统计仪表盘** - 收藏数、分类分布、分辨率分布、标签云
+- 📤 **导出备份** - JSON 格式导出全部数据
+- 📥 **导入恢复** - 从 JSON 文件恢复收藏
+
+## 技术栈
+
+- **前端**: React 18 + Vite + TailwindCSS + Zustand
+- **后端**: Node.js + Express + axios + cheerio
+- **存储**: 本地 JSON 文件
+
+## 快速开始
+
+### 安装依赖
 ```bash
-yarn add wallhaven
+npm run install:all
 ```
 
-## Usage
+### 开发模式
+```bash
+npm run dev
+```
+- 前端: http://localhost:5173
+- 后端: http://localhost:3001
 
-```js
-const Wallhaven = require('wallhaven')
+### 生产构建
+```bash
+npm run build
+npm start
+```
+访问 http://localhost:3001
 
-const api = new Wallhaven()
+## 使用说明
 
-api.search('attack on titans')
-  .then(result => {
-    console.log(result)
-    // => { totalPages: 29, images: [] }
-  })
+1. **导入收藏**: 点击右上角"导入"按钮，输入 Wallhaven 用户名
+2. **查看详情**: 双击壁纸卡片，或悬浮后点击 🔍 按钮
+3. **选择/取消**: 单击卡片进行选择，支持批量操作
+4. **筛选过滤**: 使用左侧边栏（桌面端）或顶部筛选按钮（移动端）
+5. **管理标签**: 在详情页可以添加/删除自定义标签
+
+## 项目结构
+
+```
+├── client/              # 前端 React 应用
+│   ├── src/
+│   │   ├── components/  # UI 组件
+│   │   ├── store/       # Zustand 状态管理
+│   │   ├── api/         # API 封装
+│   │   └── App.jsx
+│   └── ...
+├── server/              # 后端 Express 服务
+│   ├── src/
+│   │   ├── index.js     # 服务入口
+│   │   ├── crawler.js   # Wallhaven 爬虫
+│   │   └── store.js     # JSON 数据存储
+│   └── data/
+│       └── favorites.json
+└── package.json
 ```
 
-## Micro-service
+## API 接口
 
-A micro-service based on this module: https://wallhaven.now.sh
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/api/favorites` | 获取全部收藏 |
+| GET | `/api/favorites/:id` | 获取单张详情 |
+| POST | `/api/favorites` | 添加收藏 |
+| POST | `/api/favorites/batch` | 批量添加 |
+| DELETE | `/api/favorites/:id` | 删除收藏 |
+| DELETE | `/api/favorites/batch` | 批量删除 |
+| PATCH | `/api/favorites/:id/tags` | 更新自定义标签 |
+| GET | `/api/tags` | 获取所有标签及数量 |
+| GET | `/api/stats` | 获取统计数据 |
+| GET | `/api/random` | 随机一张壁纸 |
+| POST | `/api/import/check` | 检查用户是否存在 |
+| POST | `/api/import/start` | 开始导入任务 |
+| GET | `/api/import/status/:id` | 查询导入进度 |
+| GET | `/api/wallpaper/:id` | 爬取单张壁纸详情 |
+| GET | `/api/export` | 导出 JSON |
+| POST | `/api/import/json` | 从 JSON 导入 |
 
-Examples: 
+## License
 
-- Search: https://wallhaven.now.sh/search?keyword=attack%20on%20titans
-- Details: https://wallhaven.now.sh/details/482373
-- Random: https://wallhaven.now.sh/random?keyword=eriri
-
-## API
-
-### api.search(keyword, [options])
-
-Search wallpapers by given keyword.
-
-#### options.categories
-
-Type: `Array`<br>
-Default: `['general', 'anime', 'people']`
-
-#### options.page
-
-Type: `Number`<br>
-Default: `1`
-
-#### options.sorting
-
-Type: `string`<br>
-Default: `relevance`<br>
-Value: one of `relevance` `random` `date_added` `views` `favorites`
-
-#### options.nsfw
-
-Type: `boolean`<br>
-Default: `false`
-
-Show NSFW (not safe for work) result.
-
-#### options.sketchy
-
-Type: `boolean`<br>
-Default: `false`
-
-Show sketchy wallpapers only.
-
-### api.details(id)
-
-Get the details of a wallpaper by image id.
-
-#### id
-
-Type: `Number`
-
-Image ID.
-
-## Contributing
-
-1. Fork it!
-2. Create your feature branch: `git checkout -b my-new-feature`
-3. Commit your changes: `git commit -am 'Add some feature'`
-4. Push to the branch: `git push origin my-new-feature`
-5. Submit a pull request :D
-
-
-## Author
-
-**wallhaven** © [EGOIST](https://github.com/egoist), Released under the [MIT](./LICENSE) License.<br>
-Authored and maintained by egoist with help from contributors ([list](https://github.com/egoist/wallhaven/contributors)).
-
-> [Website](https://egoist.sh) · GitHub [@egoist](https://github.com/egoist) · Twitter [@_egoistlily](https://twitter.com/_egoistlily)
+MIT

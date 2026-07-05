@@ -1,46 +1,16 @@
 {
-  "name": "wallhaven-api",
-  "version": "0.2.2",
-  "description": "API for alpha.wallhaven.cc",
-  "repository": {
-    "url": "egoist/wallhaven-api",
-    "type": "git"
-  },
-  "main": "index.js",
-  "files": [
-    "index.js"
-  ],
+  "name": "wallhaven-favorites",
+  "version": "1.0.0",
+  "private": true,
   "scripts": {
-    "test:cov": "jest --coverage && npm run lint",
-    "test": "jest && npm run lint",
-    "lint": "xo",
-    "start": "node server.js"
-  },
-  "author": "egoist <0x142857@gmail.com>",
-  "license": "MIT",
-  "jest": {
-    "testEnvironment": "node"
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:server": "cd server && npm run dev",
+    "dev:client": "cd client && npm run dev",
+    "build": "cd client && npm run build",
+    "start": "cd server && npm start",
+    "install:all": "npm install && cd server && npm install && cd ../client && npm install"
   },
   "devDependencies": {
-    "compression": "^1.6.2",
-    "eslint-config-rem": "^3.0.0",
-    "express": "^4.15.2",
-    "jest-cli": "^18.1.0",
-    "lru-cache": "^4.0.2",
-    "xo": "^0.17.1"
-  },
-  "xo": {
-    "extends": "rem",
-    "esnext": true,
-    "envs": [
-      "jest"
-    ],
-    "rules": {
-      "no-cond-assign": 0
-    }
-  },
-  "dependencies": {
-    "axios": "^0.16.1",
-    "cheerio": "^0.22.0"
+    "concurrently": "^8.2.2"
   }
 }
