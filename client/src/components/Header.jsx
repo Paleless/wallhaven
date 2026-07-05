@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../store/useStore'
 import { api } from '../api'
 
-export default function Header({ activeTab, onTabChange, onImport, onToggleSidebar }) {
+export default function Header({ activeTab, onTabChange, onImport, onSettings, onToggleSidebar }) {
   const { stats, selectedIds, removeBatch, clearSelection } = useStore()
   const [showMenu, setShowMenu] = useState(false)
 
@@ -121,6 +121,12 @@ export default function Header({ activeTab, onTabChange, onImport, onToggleSideb
                   className="w-full px-4 py-2.5 text-left text-sm hover:bg-slate-700 transition"
                 >
                   📥 导入 JSON
+                </button>
+                <button
+                  onClick={() => { setShowMenu(false); onSettings() }}
+                  className="w-full px-4 py-2.5 text-left text-sm hover:bg-slate-700 transition border-t border-slate-700"
+                >
+                  ⚙️ API 设置
                 </button>
               </div>
             )}

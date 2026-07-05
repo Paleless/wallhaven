@@ -42,13 +42,24 @@ export const api = {
   getStats: () => request('/stats'),
   getRandom: () => request('/random'),
 
+  getSettings: () => request('/settings'),
+  updateSettings: (data) => request('/settings', {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  }),
+
+  checkCollections: (username, apiKey) => request('/collections/check', {
+    method: 'POST',
+    body: JSON.stringify({ username, apiKey }),
+  }),
+
   checkUser: (username) => request('/import/check', {
     method: 'POST',
     body: JSON.stringify({ username }),
   }),
-  startImport: (username, fetchDetails = false) => request('/import/start', {
+  startImport: ({ username, collectionId, method, apiKey }) => request('/import/start', {
     method: 'POST',
-    body: JSON.stringify({ username, fetchDetails }),
+    body: JSON.stringify({ username, collectionId, method, apiKey }),
   }),
   getImportStatus: (jobId) => request(`/import/status/${jobId}`),
 

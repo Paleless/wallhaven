@@ -6,12 +6,12 @@
 
 ### 核心功能
 - 🖼️ **收藏展示** - 瀑布流网格布局，支持响应式/移动端适配
-- ⬇️ **一键导入** - 输入 Wallhaven 用户名，自动爬取公开收藏
+- ⬇️ **一键导入** - 支持官方 API（推荐）或爬虫两种方式导入 Wallhaven 收藏
 - 🗑️ **删除管理** - 单张删除 / 批量选择删除
 - 🔍 **详情查看** - 双击或点击查看大图、完整信息、标签
 
 ### 标签与分类
-- 🏷️ **自动标签** - 从 Wallhaven 爬取官方标签
+- 🏷️ **自动标签** - 从 Wallhaven API 获取官方标签
 - ✏️ **自定义标签** - 手动添加/删除自定义标签
 - 🔎 **标签筛选** - 按标签过滤，支持多标签组合
 - 📂 **分类筛选** - General / Anime / People 分类
@@ -86,6 +86,8 @@ npm start
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
+| GET | `/api/settings` | 获取设置（用户名、是否有 API Key） |
+| PUT | `/api/settings` | 更新设置（API Key、用户名） |
 | GET | `/api/favorites` | 获取全部收藏 |
 | GET | `/api/favorites/:id` | 获取单张详情 |
 | POST | `/api/favorites` | 添加收藏 |
@@ -96,10 +98,11 @@ npm start
 | GET | `/api/tags` | 获取所有标签及数量 |
 | GET | `/api/stats` | 获取统计数据 |
 | GET | `/api/random` | 随机一张壁纸 |
-| POST | `/api/import/check` | 检查用户是否存在 |
+| POST | `/api/collections/check` | 检查用户收藏夹（API 方式） |
+| POST | `/api/import/check` | 检查用户（爬虫方式） |
 | POST | `/api/import/start` | 开始导入任务 |
 | GET | `/api/import/status/:id` | 查询导入进度 |
-| GET | `/api/wallpaper/:id` | 爬取单张壁纸详情 |
+| GET | `/api/wallpaper/:id` | 获取壁纸详情（优先 API，失败用爬虫） |
 | GET | `/api/export` | 导出 JSON |
 | POST | `/api/import/json` | 从 JSON 导入 |
 

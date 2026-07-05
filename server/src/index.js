@@ -201,7 +201,7 @@ app.post('/api/import/check', async (req, res) => {
 const importJobs = new Map()
 
 app.post('/api/import/start', async (req, res) => {
-  const { username, fetchDetails = false } = req.body
+  const { username, collectionId, method = 'api', apiKey } = req.body
   if (!username) {
     return res.status(400).json({ error: 'username is required' })
   }
@@ -210,6 +210,7 @@ app.post('/api/import/start', async (req, res) => {
   const job = {
     id: jobId,
     username,
+    method,
     status: 'running',
     total: 0,
     imported: 0,
@@ -225,6 +226,8 @@ app.post('/api/import/start', async (req, res) => {
   ;(async () => {
     try {
       let allWallpapers = []
+      const settings = store.readSettings()
+      const key = apiKey || settings.apiKey || null
 
       const onProgress = (page, totalPages, count) => {
         job.currentPage = page
@@ -232,31 +235,31 @@ app.post('/api/import/start', async (req, res) => {
         job.imported = allWallpapers.length
       }
 
-      allWallpapers = await crawler.crawlAllUserFavorites(username, onProgress)
-      job.total = allWallpapers.length
-
-      if (fetchDetails) {
-        const detailed = []
-        for (let i = 0; i < allWallpapers.length; i++) {
-          try {
-            const details = await crawler.getWallpaperDetails(allWallpapers[i].id)
-            detailed.push({ ...allWallpapers[i], ...details })
-            job.imported = i + 1
-          } catch (err) {
-            detailed.push(allWallpapers[i])
-          }
-          if (i % 10 === 9) {
-            await new Promise(r => setTimeout(r, 500))
-          }
-        }
-        allWallpapers = detailed
+      if (method === 'api' && key && collectionId) {
+        allWallpapers = await crawler.getAllCollectionItems(
+          username,
+          collectionId,
+          key,
+          onProgress
+        )
+      } else {
+        allWallpapers = await crawler.crawlAllUserFavorites(username, onProgress)
       }
+
+      job.total = allWallpapers.length
+      job.imported = allWallpapers.length
 
       const result = store.addFavoritesBatch(allWallpapers)
       store.updateMeta({
         lastImport: Date.now(),
         wallhavenUser: username
       })
+
+      const newSettings = store.readSettings()
+      if (!newSettings.username) {
+        newSettings.username = username
+        store.writeSettings(newSettings)
+      }
 
       job.status = 'completed'
       job.imported = result.addedCount
@@ -276,12 +279,62 @@ app.get('/api/import/status/:jobId', (req, res) => {
   res.json(job)
 })
 
+app.get('/api/settings', (req, res) => {
+  const settings = store.readSettings()
+  res.json({
+    username: settings.username || '',
+    hasApiKey: !!settings.apiKey
+  })
+})
+
+app.put('/api/settings', (req, res) => {
+  const { apiKey, username } = req.body
+  const current = store.readSettings()
+  const updated = {
+    apiKey: apiKey !== undefined ? apiKey : current.apiKey,
+    username: username !== undefined ? username : current.username,
+  }
+  store.writeSettings(updated)
+  res.json({
+    username: updated.username,
+    hasApiKey: !!updated.apiKey
+  })
+})
+
+app.post('/api/collections/check', async (req, res) => {
+  const { username, apiKey } = req.body
+  if (!username) {
+    return res.status(400).json({ error: 'username is required' })
+  }
+  try {
+    const collections = await crawler.getCollections(username, apiKey)
+    res.json({
+      username,
+      exists: true,
+      collections,
+      total: collections.reduce((sum, c) => sum + (c.count || 0), 0)
+    })
+  } catch (err) {
+    res.status(err.response?.status || 404).json({
+      username,
+      exists: false,
+      error: err.message
+    })
+  }
+})
+
 app.get('/api/wallpaper/:id', async (req, res) => {
   try {
-    const details = await crawler.getWallpaperDetails(req.params.id)
+    const settings = store.readSettings()
+    const details = await crawler.getWallpaperDetails(req.params.id, settings.apiKey || null)
     res.json(details)
   } catch (err) {
-    res.status(500).json({ error: err.message })
+    try {
+      const details = await crawler.crawlWallpaperDetails(req.params.id)
+      res.json(details)
+    } catch (err2) {
+      res.status(500).json({ error: err.message })
+    }
   }
 })
 

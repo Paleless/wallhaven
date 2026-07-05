@@ -5,12 +5,14 @@ import Sidebar from './components/Sidebar'
 import WallpaperGrid from './components/WallpaperGrid'
 import DetailModal from './components/DetailModal'
 import ImportModal from './components/ImportModal'
+import SettingsModal from './components/SettingsModal'
 import StatsPanel from './components/StatsPanel'
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('gallery')
   const [detailId, setDetailId] = useState(null)
   const [showImport, setShowImport] = useState(false)
+  const [showSettings, setShowSettings] = useState(false)
   const [showSidebar, setShowSidebar] = useState(true)
   const { refreshAll, loading } = useStore()
 
@@ -24,6 +26,7 @@ export default function App() {
         activeTab={activeTab}
         onTabChange={setActiveTab}
         onImport={() => setShowImport(true)}
+        onSettings={() => setShowSettings(true)}
         onToggleSidebar={() => setShowSidebar(s => !s)}
       />
 
@@ -44,6 +47,10 @@ export default function App() {
 
       {showImport && (
         <ImportModal onClose={() => setShowImport(false)} />
+      )}
+
+      {showSettings && (
+        <SettingsModal onClose={() => setShowSettings(false)} />
       )}
     </div>
   )

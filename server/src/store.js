@@ -2,6 +2,7 @@ const fs = require('fs')
 const path = require('path')
 
 const DATA_FILE = path.join(__dirname, '../data/favorites.json')
+const SETTINGS_FILE = path.join(__dirname, '../data/settings.json')
 
 function readData() {
   try {
@@ -14,6 +15,19 @@ function readData() {
 
 function writeData(data) {
   fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), 'utf-8')
+}
+
+function readSettings() {
+  try {
+    const raw = fs.readFileSync(SETTINGS_FILE, 'utf-8')
+    return JSON.parse(raw)
+  } catch (err) {
+    return { apiKey: '', username: '' }
+  }
+}
+
+function writeSettings(settings) {
+  fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2), 'utf-8')
 }
 
 function getFavorites() {
@@ -139,5 +153,7 @@ module.exports = {
   updateFavorite,
   updateMeta,
   addCustomTag,
-  removeCustomTag
+  removeCustomTag,
+  readSettings,
+  writeSettings,
 }
