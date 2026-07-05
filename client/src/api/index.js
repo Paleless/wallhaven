@@ -200,11 +200,15 @@ export const api = {
       .sort((a, b) => b.count - a.count)
       .slice(0, 20)
 
+    const categories = Object.entries(categoryCount)
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count)
+
     return Promise.resolve({
       total,
       totalViews,
       totalSize,
-      categories: categoryCount,
+      categories,
       topResolutions,
       topTags,
     })

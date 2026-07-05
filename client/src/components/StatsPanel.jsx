@@ -72,9 +72,9 @@ export default function StatsPanel() {
 
         <div className="bg-slate-800 rounded-xl p-4 sm:p-6">
           <h3 className="text-lg font-semibold text-white mb-4">📐 分辨率 Top 10</h3>
-          {stats?.resolutions?.length > 0 ? (
+          {stats?.topResolutions?.length > 0 ? (
             <div className="space-y-2">
-              {stats.resolutions.map(res => (
+              {stats.topResolutions.map(res => (
                 <div key={res.name} className="flex justify-between items-center text-sm">
                   <span className="text-slate-300">{res.name}</span>
                   <span className="text-slate-400">{res.count} 张</span>
