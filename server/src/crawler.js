@@ -144,6 +144,32 @@ async function searchWallpapers(keyword, options = {}) {
   }
 }
 
+async function getUsernameFromApiKey(apiKey) {
+  if (!apiKey) return null
+  try {
+    const client = apiClient(apiKey)
+    const res = await client.get('/search', {
+      params: {
+        q: '',
+        sorting: 'date_added',
+        order: 'desc',
+        page: 1
+      },
+      timeout: 10000
+    })
+    const wallpapers = res.data?.data || []
+    for (const wp of wallpapers) {
+      if (wp.uploader?.username) {
+        return wp.uploader.username
+      }
+    }
+    return null
+  } catch (err) {
+    console.error('Failed to get username from API key:', err.message)
+    return null
+  }
+}
+
 async function crawlUserFavorites(username, page = 1) {
   const url = `${BASE_URL}/user/${username}/favorites?page=${page}`
   const res = await axios.get(url, {
@@ -282,6 +308,7 @@ module.exports = {
   getAllCollectionItems,
   getWallpaperDetails,
   searchWallpapers,
+  getUsernameFromApiKey,
   crawlUserFavorites,
   crawlAllUserFavorites,
   crawlWallpaperDetails,

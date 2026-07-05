@@ -5,53 +5,75 @@ import { useStore } from '../store/useStore'
 export default function ImportModal({ onClose }) {
   const { refreshAll } = useStore()
   const [step, setStep] = useState('form')
-  const [username, setUsername] = useState('')
   const [apiKey, setApiKey] = useState('')
-  const [useApi, setUseApi] = useState(true)
-  const [checking, setChecking] = useState(false)
+  const [verifying, setVerifying] = useState(false)
+  const [userInfo, setUserInfo] = useState(null)
   const [collections, setCollections] = useState([])
   const [selectedCollection, setSelectedCollection] = useState(null)
   const [error, setError] = useState('')
+  const [showCrawlOption, setShowCrawlOption] = useState(false)
+  const [crawlUsername, setCrawlUsername] = useState('')
   const [jobId, setJobId] = useState(null)
   const [jobStatus, setJobStatus] = useState(null)
 
-  const handleCheck = async (e) => {
+  const handleVerify = async (e) => {
     e.preventDefault()
-    if (!username.trim()) return
-    setChecking(true)
+    if (!apiKey.trim()) return
+    setVerifying(true)
     setError('')
-    setCollections([])
-
     try {
-      if (useApi && apiKey.trim()) {
-        const result = await api.checkCollections(username.trim(), apiKey.trim())
-        setCollections(result.collections || [])
-        if (result.collections?.length > 0) {
-          setSelectedCollection(result.collections[0])
-        }
-        setStep('select')
-      } else {
-        await api.checkUser(username.trim())
-        setStep('confirm')
+      const result = await api.verifyApiKey(apiKey.trim())
+      setUserInfo({ username: result.username })
+      setCollections(result.collections || [])
+      if (result.collections?.length > 0) {
+        setSelectedCollection(result.collections[0])
       }
+      setStep('select')
     } catch (err) {
-      setError(err.message || '用户不存在或无法访问')
+      setError(err.message || 'API Key 验证失败')
     } finally {
-      setChecking(false)
+      setVerifying(false)
+    }
+  }
+
+  const handleCrawlCheck = async (e) => {
+    e.preventDefault()
+    if (!crawlUsername.trim()) return
+    setVerifying(true)
+    setError('')
+    try {
+      await api.checkUser(crawlUsername.trim())
+      setUserInfo({ username: crawlUsername.trim() })
+      setStep('confirmCrawl')
+    } catch (err) {
+      setError('用户不存在或无法访问收藏页')
+    } finally {
+      setVerifying(false)
     }
   }
 
   const handleStartImport = async () => {
     try {
       const params = {
-        username: username.trim(),
-        method: useApi && apiKey.trim() ? 'api' : 'crawl',
-        apiKey: apiKey.trim() || undefined,
-      }
-      if (selectedCollection) {
-        params.collectionId = selectedCollection.id
+        method: 'api',
+        apiKey: apiKey.trim(),
+        username: userInfo.username,
+        collectionId: selectedCollection?.id,
       }
       const result = await api.startImport(params)
+      setJobId(result.jobId)
+      setStep('importing')
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  const handleStartCrawlImport = async () => {
+    try {
+      const result = await api.startImport({
+        method: 'crawl',
+        username: userInfo.username,
+      })
       setJobId(result.jobId)
       setStep('importing')
     } catch (err) {
@@ -70,7 +92,10 @@ export default function ImportModal({ onClose }) {
           if (status.status === 'completed') {
             await refreshAll()
             if (apiKey.trim()) {
-              await api.updateSettings({ apiKey: apiKey.trim(), username: username.trim() })
+              await api.updateSettings({
+                apiKey: apiKey.trim(),
+                username: userInfo?.username || '',
+              })
             }
           }
         }
@@ -81,23 +106,10 @@ export default function ImportModal({ onClose }) {
     return () => clearInterval(interval)
   }, [step, jobId])
 
-  const handleKey = (e) => {
-    if (e.key === 'Escape') onClose()
-  }
-
   useEffect(() => {
-    const loadSettings = async () => {
-      try {
-        const settings = await api.getSettings()
-        if (settings.username) setUsername(settings.username)
-        if (settings.hasApiKey) {
-          setUseApi(true)
-        }
-      } catch (err) {
-        console.error(err)
-      }
+    const handleKey = (e) => {
+      if (e.key === 'Escape') onClose()
     }
-    loadSettings()
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
   }, [])
@@ -126,37 +138,8 @@ export default function ImportModal({ onClose }) {
         </div>
 
         {step === 'form' && (
-          <form onSubmit={handleCheck} className="space-y-4">
-            <div>
-              <label className="block text-sm text-slate-300 mb-2">
-                Wallhaven 用户名
-              </label>
-              <input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="输入用户名..."
-                className="w-full px-4 py-2.5 bg-slate-900 border border-slate-600 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-primary-500"
-                autoFocus
-              />
-            </div>
-
-            <label className="flex items-start gap-3 p-3 bg-slate-900 rounded-lg cursor-pointer">
-              <input
-                type="checkbox"
-                checked={useApi}
-                onChange={(e) => setUseApi(e.target.checked)}
-                className="mt-1"
-              />
-              <div className="flex-1">
-                <div className="text-sm text-white font-medium">使用官方 API（推荐）</div>
-                <div className="text-xs text-slate-400 mt-1">
-                  更稳定、更快、数据更完整，需要 API Key
-                </div>
-              </div>
-            </label>
-
-            {useApi && (
+          <div className="space-y-4">
+            <form onSubmit={handleVerify} className="space-y-4">
               <div>
                 <label className="block text-sm text-slate-300 mb-2">
                   API Key
@@ -165,36 +148,90 @@ export default function ImportModal({ onClose }) {
                   type="password"
                   value={apiKey}
                   onChange={(e) => setApiKey(e.target.value)}
-                  placeholder="输入你的 API Key..."
+                  placeholder="输入你的 Wallhaven API Key..."
                   className="w-full px-4 py-2.5 bg-slate-900 border border-slate-600 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-primary-500"
+                  autoFocus
                 />
                 <p className="text-xs text-slate-500 mt-2">
-                  在 wallhaven.cc 设置页面可找到 API Key
+                  在 wallhaven.cc → Settings → API Key 中获取
                 </p>
               </div>
-            )}
 
-            {error && (
-              <div className="text-red-400 text-sm bg-red-900/30 p-3 rounded-lg">
-                {error}
+              {error && (
+                <div className="text-red-400 text-sm bg-red-900/30 p-3 rounded-lg">
+                  {error}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={verifying || !apiKey.trim()}
+                className="w-full py-2.5 bg-primary-600 hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg font-medium transition"
+              >
+                {verifying ? '验证中...' : '验证并获取收藏夹'}
+              </button>
+            </form>
+
+            <div className="relative py-2">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-slate-700"></div>
               </div>
-            )}
+              <div className="relative flex justify-center">
+                <button
+                  onClick={() => setShowCrawlOption(!showCrawlOption)}
+                  className="px-3 text-xs text-slate-500 bg-slate-800 hover:text-slate-400"
+                >
+                  {showCrawlOption ? '收起' : '没有 API Key？用爬虫方式'}
+                </button>
+              </div>
+            </div>
 
-            <button
-              type="submit"
-              disabled={checking || !username.trim()}
-              className="w-full py-2.5 bg-primary-600 hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg font-medium transition"
-            >
-              {checking ? '检查中...' : '下一步'}
-            </button>
-          </form>
+            {showCrawlOption && (
+              <form onSubmit={handleCrawlCheck} className="space-y-4 pt-2">
+                <div className="bg-yellow-900/20 border border-yellow-700/50 rounded-lg p-3">
+                  <p className="text-xs text-yellow-400">
+                    ⚠️ 爬虫方式不稳定，数据不完整，建议使用 API Key
+                  </p>
+                </div>
+                <div>
+                  <label className="block text-sm text-slate-300 mb-2">
+                    Wallhaven 用户名
+                  </label>
+                  <input
+                    type="text"
+                    value={crawlUsername}
+                    onChange={(e) => setCrawlUsername(e.target.value)}
+                    placeholder="输入用户名..."
+                    className="w-full px-4 py-2.5 bg-slate-900 border border-slate-600 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-primary-500"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={verifying || !crawlUsername.trim()}
+                  className="w-full py-2.5 bg-slate-700 hover:bg-slate-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg font-medium transition"
+                >
+                  {verifying ? '检查中...' : '检查用户'}
+                </button>
+              </form>
+            )}
+          </div>
         )}
 
         {step === 'select' && collections.length > 0 && (
           <div className="space-y-4">
-            <div className="text-sm text-slate-400">
-              用户 <span className="text-white font-medium">{username}</span> 的收藏夹：
+            <div className="bg-slate-900 rounded-lg p-4">
+              <div className="text-sm text-slate-400">
+                用户
+              </div>
+              <div className="text-white font-medium text-lg">
+                {userInfo?.username}
+              </div>
+              <div className="text-sm text-slate-500 mt-1">
+                共 {collections.length} 个收藏夹
+              </div>
             </div>
+
+            <div className="text-sm text-slate-300">选择要导入的收藏夹：</div>
 
             <div className="space-y-2 max-h-64 overflow-y-auto">
               {collections.map(col => (
@@ -223,7 +260,11 @@ export default function ImportModal({ onClose }) {
 
             <div className="flex gap-3">
               <button
-                onClick={() => { setStep('form'); setSelectedCollection(null) }}
+                onClick={() => {
+                  setStep('form')
+                  setSelectedCollection(null)
+                  setUserInfo(null)
+                }}
                 className="flex-1 py-2.5 bg-slate-700 hover:bg-slate-600 text-white rounded-lg font-medium transition"
               >
                 返回
@@ -239,14 +280,14 @@ export default function ImportModal({ onClose }) {
           </div>
         )}
 
-        {step === 'confirm' && (
+        {step === 'confirmCrawl' && (
           <div className="space-y-4">
             <div className="bg-slate-900 rounded-lg p-4">
               <div className="text-white font-medium mb-2">
-                用户: {username}
+                用户: {userInfo?.username}
               </div>
               <div className="text-sm text-slate-400">
-                将使用爬虫方式导入（无 API Key）
+                将使用爬虫方式导入公开收藏
               </div>
             </div>
 
@@ -262,13 +303,16 @@ export default function ImportModal({ onClose }) {
 
             <div className="flex gap-3">
               <button
-                onClick={() => setStep('form')}
+                onClick={() => {
+                  setStep('form')
+                  setUserInfo(null)
+                }}
                 className="flex-1 py-2.5 bg-slate-700 hover:bg-slate-600 text-white rounded-lg font-medium transition"
               >
                 返回
               </button>
               <button
-                onClick={handleStartImport}
+                onClick={handleStartCrawlImport}
                 className="flex-1 py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-lg font-medium transition"
               >
                 开始导入

@@ -3,8 +3,8 @@ import { api } from '../api'
 
 export default function SettingsModal({ onClose }) {
   const [apiKey, setApiKey] = useState('')
-  const [username, setUsername] = useState('')
   const [hasApiKey, setHasApiKey] = useState(false)
+  const [username, setUsername] = useState('')
   const [saving, setSaving] = useState(false)
   const [loading, setLoading] = useState(true)
   const [message, setMessage] = useState('')
@@ -26,13 +26,15 @@ export default function SettingsModal({ onClose }) {
 
   const handleSave = async (e) => {
     e.preventDefault()
+    if (!apiKey.trim()) return
     setSaving(true)
     setMessage('')
     try {
-      const data = {}
-      if (apiKey.trim()) data.apiKey = apiKey.trim()
-      if (username.trim()) data.username = username.trim()
-      await api.updateSettings(data)
+      const verify = await api.verifyApiKey(apiKey.trim())
+      await api.updateSettings({
+        apiKey: apiKey.trim(),
+        username: verify.username,
+      })
       setMessage('保存成功！')
       setTimeout(() => onClose(), 800)
     } catch (err) {
@@ -45,9 +47,10 @@ export default function SettingsModal({ onClose }) {
   const handleClearApiKey = async () => {
     if (!confirm('确定要清除 API Key 吗？')) return
     try {
-      await api.updateSettings({ apiKey: '' })
+      await api.updateSettings({ apiKey: '', username: '' })
       setApiKey('')
       setHasApiKey(false)
+      setUsername('')
       setMessage('API Key 已清除')
     } catch (err) {
       setMessage('操作失败：' + err.message)
@@ -74,7 +77,7 @@ export default function SettingsModal({ onClose }) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl font-semibold text-white">⚙️ 设置</h2>
+          <h2 className="text-xl font-semibold text-white">⚙️ API 设置</h2>
           <button
             onClick={onClose}
             className="p-2 hover:bg-slate-700 rounded-lg transition text-slate-400 hover:text-white"
@@ -84,18 +87,12 @@ export default function SettingsModal({ onClose }) {
         </div>
 
         <form onSubmit={handleSave} className="space-y-4">
-          <div>
-            <label className="block text-sm text-slate-300 mb-2">
-              Wallhaven 用户名
-            </label>
-            <input
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="你的用户名..."
-              className="w-full px-4 py-2.5 bg-slate-900 border border-slate-600 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-primary-500"
-            />
-          </div>
+          {username && (
+            <div className="bg-slate-900 rounded-lg p-3">
+              <div className="text-xs text-slate-400">当前用户</div>
+              <div className="text-white font-medium">{username}</div>
+            </div>
+          )}
 
           <div>
             <label className="block text-sm text-slate-300 mb-2">
@@ -145,13 +142,15 @@ export default function SettingsModal({ onClose }) {
             >
               取消
             </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="flex-1 py-2.5 bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white rounded-lg font-medium transition"
-            >
-              {saving ? '保存中...' : '保存'}
-            </button>
+            {(!hasApiKey || apiKey) && (
+              <button
+                type="submit"
+                disabled={saving || !apiKey.trim()}
+                className="flex-1 py-2.5 bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white rounded-lg font-medium transition"
+              >
+                {saving ? '验证中...' : '保存'}
+              </button>
+            )}
           </div>
         </form>
       </div>
