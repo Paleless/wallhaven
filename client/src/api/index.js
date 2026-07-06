@@ -1,6 +1,6 @@
 const CORS_PROXIES = [
-  'https://corsproxy.io/?',
   'https://api.allorigins.win/raw?url=',
+  'https://corsproxy.io/?',
 ]
 
 const WALLHAVEN_BASE = 'https://wallhaven.cc/api/v1'
@@ -18,18 +18,11 @@ function rotateProxy() {
 
 async function wallhavenRequest(path, options = {}) {
   const url = `${WALLHAVEN_BASE}${path}`
-  const headers = {
-    'Content-Type': 'application/json',
-    ...options.headers,
-  }
 
   for (let i = 0; i < CORS_PROXIES.length; i++) {
     try {
       const proxyUrl = getProxyUrl(url)
-      const res = await fetch(proxyUrl, {
-        ...options,
-        headers,
-      })
+      const res = await fetch(proxyUrl)
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`)
       }
@@ -245,11 +238,8 @@ export const api = {
 
   verifyApiKey: async (username, apiKey) => {
     try {
-      const headers = {}
-      if (apiKey) {
-        headers['X-API-Key'] = apiKey
-      }
-      const result = await wallhavenRequest(`/collections/${username}`, { headers })
+      const qs = apiKey ? `?apikey=${encodeURIComponent(apiKey)}` : ''
+      const result = await wallhavenRequest(`/collections/${username}${qs}`)
       return {
         valid: true,
         username,
@@ -265,10 +255,9 @@ export const api = {
   },
 
   checkCollections: async (username, apiKey) => {
-    const headers = {}
-    if (apiKey) headers['X-API-Key'] = apiKey
     try {
-      const result = await wallhavenRequest(`/collections/${username}`, { headers })
+      const qs = apiKey ? `?apikey=${encodeURIComponent(apiKey)}` : ''
+      const result = await wallhavenRequest(`/collections/${username}${qs}`)
       return {
         username,
         exists: true,
@@ -285,11 +274,11 @@ export const api = {
   },
 
   getCollectionItems: async (username, collectionId, apiKey, page = 1) => {
-    const headers = {}
-    if (apiKey) headers['X-API-Key'] = apiKey
+    const params = new URLSearchParams()
+    params.set('page', page)
+    if (apiKey) params.set('apikey', apiKey)
     const result = await wallhavenRequest(
-      `/collections/${username}/${collectionId}?page=${page}`,
-      { headers }
+      `/collections/${username}/${collectionId}?${params.toString()}`
     )
     return {
       wallpapers: result.data || [],
@@ -317,9 +306,8 @@ export const api = {
   },
 
   getWallpaperDetails: async (id, apiKey) => {
-    const headers = {}
-    if (apiKey) headers['X-API-Key'] = apiKey
-    const result = await wallhavenRequest(`/w/${id}`, { headers })
+    const qs = apiKey ? `?apikey=${encodeURIComponent(apiKey)}` : ''
+    const result = await wallhavenRequest(`/w/${id}${qs}`)
     const data = result.data
     return {
       id: data.id,
